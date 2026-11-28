@@ -150,9 +150,11 @@ proc writeArtifact(uri, data, contentType, methodEnv: string, deadline: MonoTime
     else: raise newException(GridlockError, "unsupported artifact method")
   writeCogameArtifact(uri, data, contentType, methodEnv, deadline, httpMethod)
 
-proc declarePlayerFailure*(slot: int, message: string, deadline: MonoTime) =
+proc declarePlayerFailure*(slot: int, message: string, deadline: MonoTime,
+    inconclusive = false) =
   let destination = getEnv("COGAME_PLAYER_FAILURE_URI")
-  writeArtifact(destination, $(%*{"failed_policy_index": slot, "message": message}),
+  let kind = if inconclusive: "episode_inconclusive" else: "player_error"
+  writeArtifact(destination, $(%*{"failed_policy_index": slot, "message": message, "kind": kind}),
     "application/json", "COGAME_PLAYER_FAILURE_METHOD", deadline)
 
 proc seatRequestsLocked(gs: GameState): array[Seats, SeatSnapshot] =
@@ -487,9 +489,11 @@ proc runGame(runtimeConfig: RuntimeConfig) {.gcsafe.} =
       if decision.failedSeats.len > 0:
         let failedSlot = decision.failedSeats[0]
         var failureCause = ""
+        var inconclusive = false
         for record in decision.fallbacks:
           if record.seat == failedSlot:
             failureCause = $record.cause
+            inconclusive = record.cause in {fcTransportError, fcNoCredentials, fcBudgetGuard}
         let publicDetail =
           if failureCause.len > 0:
             "seat " & $failedSlot & " failed to supply a valid routing plan on turn " & $turn & " (" & failureCause & ")"
@@ -515,7 +519,7 @@ proc runGame(runtimeConfig: RuntimeConfig) {.gcsafe.} =
                 terminal: true, fallback: none(string)))
           endEpisode(appState.game, "fault", "host_error", publicDetail)
         declarePlayerFailure(failedSlot, publicDetail,
-          min(episodeDeadline, getMonoTime() + initDuration(seconds = 5)))
+          min(episodeDeadline, getMonoTime() + initDuration(seconds = 5)), inconclusive)
         break
       var failure = ""
       withLock stateLock:
