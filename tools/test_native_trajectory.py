@@ -206,6 +206,12 @@ for flow in (
                 assert not (output / "results.json").exists()
                 assert not (output / "replay.json").exists()
                 failure = json.loads((output / "player_failure.json").read_text())
+                expected_kind = (
+                    "episode_inconclusive"
+                    if flow in {"provider-error", "missing-endpoint", "missing-model"}
+                    else "player_error"
+                )
+                assert failure["kind"] == expected_kind, (flow, failure)
                 assert failure["failed_policy_index"] == 0
                 assert "failed to supply a valid routing plan" in failure["message"]
                 if flow in {"missing-endpoint", "missing-model"}:
