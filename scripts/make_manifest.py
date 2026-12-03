@@ -198,7 +198,8 @@ manifest["player"] = [
         ("run", ["/bin/gridlock-player"]),
         ("env", {
             "COWORLD_LLM_ENABLED": "true",
-            "COWORLD_LLM_MODEL": "anthropic/claude-haiku-4.5",
+            "COWORLD_LLM_MODEL": "anthropic/claude-haiku-5.5",
+            "COWORLD_LLM_TEMPERATURE": "1",
             "PLAYER_PROMPT": "Keep the city moving. Meter vans when queues grow.",
         }),
         ("source_url", SRC),
