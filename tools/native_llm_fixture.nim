@@ -9,7 +9,7 @@ proc main() =
   let output = args[0]
   let timeoutMs = parseInt(args[1])
   installNativeStopHandlers()
-  let client = newLlmClient(128, "anthropic/claude-haiku-4.5")
+  let client = newLlmClient(128, "anthropic/claude-haiku-5.5")
   doAssert not client.disabled
   proc started(attempt: DecisionAttempt) =
     writePrivate(output / "started.json", $attempt.attemptEvidenceJson() & "\n")
